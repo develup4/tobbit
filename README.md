@@ -40,6 +40,7 @@
 
 ```
 tobbit/
+├── original/       2026-12-29까지의 원본 그대로 (고치지 않음, 아래 "원본 보관" 참고)
 ├── win32/        원본 윈도우 버전 (C++, WinAPI)
 │   ├── src/          소스 코드
 │   ├── target/       실행 파일과 실행에 필요한 이미지, 소리, 스테이지
@@ -52,6 +53,9 @@ tobbit/
 안드로이드와 웹 버전은 원본의 게임 규칙과 리소스를 옮겨 만든 것입니다. 자세한 내용은 [win32](win32/README.md), [android](android/README.md), [web](web/README.md) 문서를 참고하세요.
 
 웹 페이지는 `gh-pages` 브랜치에서 배포됩니다. `web/` 을 고친 뒤에는 그 브랜치에도 반영해야 합니다.
+
+## 원본 보관
+[`original/`](original)은 2026년 12월 29일까지 손으로 작성한 코드와 README를 한 글자도 바꾸지 않고 보관한 곳입니다. 원래 README는 [`original/README.md`](original/README.md)에 있고, 같은 시점에 `original` 태그도 달려 있습니다. 이 폴더가 조금이라도 바뀌면 `Protect original` 검사(`.github/workflows/protect-original.yml`)가 실패하고, `CODEOWNERS`로 저장소 주인의 리뷰가 필요하게 해 두었습니다. 새로 고칠 것은 바깥 폴더에 만드세요.
 
 ## License
 
