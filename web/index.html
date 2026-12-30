@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>토빗의 뜻밖의 여정</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="description" content="알파벳 몬스터를 밟으며 영어 단어를 배우는 토끼 토빗의 모험">
+<meta property="og:title" content="토빗의 뜻밖의 여정">
+<meta property="og:description" content="알파벳 몬스터를 밟으며 영어 단어를 배우는 게임">
+<meta property="og:image" content="https://develup4.github.io/tobbit/icons/preview.png">
+<meta name="theme-color" content="#23b0ff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="토빗">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/192.png">
+<link rel="apple-touch-icon" href="icons/180.png">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #000; overscroll-behavior: none;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  body { position: fixed; inset: 0; font-family: -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
+  #screen { position: absolute; left: 0; top: 0; transform-origin: 0 0; touch-action: none; display: block; }
+  #insets { position: absolute; visibility: hidden; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  #gate { position: absolute; inset: 0; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4vmin; }
+  #gate img { width: min(70vw, 90vh); max-width: 480px; height: auto; }
+  #start { font: inherit; font-size: 22px; font-weight: 800; color: #1b1b1b; background: #ffd54a; border: 3px solid #1b1b1b; border-radius: 18px; padding: 14px 40px; cursor: pointer; }
+  #start:disabled { opacity: .45; cursor: default; }
+  #start:focus-visible { outline: 4px solid #23b0ff; outline-offset: 3px; }
+  #message { margin: 0; color: #444; font-size: 15px; }
+</style>
+</head>
+<body>
+<canvas id="screen" aria-label="토빗의 뜻밖의 여정 게임 화면"></canvas>
+<div id="insets"></div>
+<main id="gate">
+  <img src="assets/ui/title.webp" width="600" height="341" alt="토빗의 뜻밖의 여정">
+  <button id="start" disabled>시작하기</button>
+  <p id="message">불러오는 중</p>
+</main>
+<script type="module" src="web.js"></script>
+</body>
+</html>

@@ -11,6 +11,10 @@
 ## 설치방법
 윈도우즈 환경에서 `/v1_cpp_winapi/target/tobbit.exe`를 실행하십시오.
 
+### 다른 플랫폼
+- 안드로이드: [`android/`](android)
+- 웹 (아이폰, PC): [`web/`](web)
+
 ## 기술스택
 - CPP
 - WinAPI
