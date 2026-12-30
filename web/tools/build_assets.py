@@ -1,4 +1,4 @@
-"""android 의 assets 를 웹용으로 묶는다. 사용법: python3 build_assets.py <app/src/main/assets> <원본 target> <web 폴더>"""
+"""android 의 assets 를 웹용으로 묶는다. 사용법 (web 폴더에서): python3 tools/build_assets.py ../android/app/src/main/assets ../win32/target ."""
 import os, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image, ImageDraw, ImageFont

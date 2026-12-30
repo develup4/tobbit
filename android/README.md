@@ -1,6 +1,6 @@
 # 토빗의 뜻밖의 여정 (Android)
 
-이 저장소의 WinAPI C++ 게임을 자바 안드로이드 앱으로 옮긴 것. 안드로이드 5.0 이상, 외부 라이브러리와 권한 없음.
+[`win32/`](../win32) 의 WinAPI C++ 게임을 자바 안드로이드 앱으로 옮긴 것. 안드로이드 5.0 이상, 외부 라이브러리와 권한 없음.
 
 ## 빌드
 - Android Studio 에서 이 폴더를 연다. (이 Gradle 설정은 아직 실제로 돌려 보지 않았다. APK 는 아래 build.sh 로 만들었다.)
@@ -17,7 +17,7 @@
 | Platform, AndroidPlatform, GameView, MainActivity | 그리기, 소리, 입력 (WinAPI 부분) |
 
 ## 도구
-- `tools/convert_assets.py <원본 target 폴더> app/src/main` : BMP→투명 PNG, WAV→OGG 변환
+- `tools/convert_assets.py ../win32/target app/src/main` : BMP→투명 PNG, WAV→OGG 변환
 - `tools/desktop-test` : 같은 게임 로직을 PC 에서 자동 플레이로 검증
 
 ## 원본과 다른 점

@@ -1,4 +1,4 @@
-"""원본 저장소의 target/ 폴더를 안드로이드용 assets 로 변환. 사용법: python3 convert_assets.py <target 폴더> <app/src/main 폴더>"""
+"""원본 저장소의 target/ 폴더를 안드로이드용 assets 로 변환. 사용법 (android 폴더에서): python3 tools/convert_assets.py ../win32/target app/src/main"""
 import os, subprocess, sys, shutil
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
