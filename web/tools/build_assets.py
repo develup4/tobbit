@@ -24,7 +24,13 @@ base = {'RightIdle': (0, 0, 904), 'LeftIdle': (0, 190, 904), 'RightMove': (0, 38
 save(sheet('Hero', {**base, 'RightDie': (0, 570, 565), 'LeftDie': (565, 570, 565), 'RightStun': (0, 760, 565), 'LeftStun': (565, 760, 565),
                     'RightUnbeatable': (0, 950, 565), 'LeftUnbeatable': (565, 950, 565), 'RightJump': (904, 0, 113), 'LeftJump': (904, 190, 113)}, (1130, 1140)), 'ui/hero')
 words = sorted(os.listdir(I + 'Monster'))
-def mon(w): save(sheet('Monster/' + w, {**base, 'RightDie': (0, 570, 113), 'LeftDie': (113, 570, 113)}, (904, 760)), 'monster/' + w)
+def clean(s):
+    """BELT, CLOCK, DRESSES 의 밟힌 그림은 투명색이 두 가지 회색으로 섞여 있어 둘레가 지글거렸다. 남은 회색을 마저 지운다."""
+    d = s.crop((0, 570, 226, 760)); px = list(d.getdata()); edge = [q[:3] for q in px[:226 * 8] if q[3]]
+    if len(edge) < 226: return s
+    key = max(set(edge), key=edge.count)
+    d.putdata([(0, 0, 0, 0) if max(abs(q[i] - key[i]) for i in range(3)) <= 8 else q for q in px]); s.paste(d, (0, 570)); return s
+def mon(w): save(clean(sheet('Monster/' + w, {**base, 'RightDie': (0, 570, 113), 'LeftDie': (113, 570, 113)}, (904, 760))), 'monster/' + w)
 with ThreadPoolExecutor(8) as ex: list(ex.map(mon, words))
 os.makedirs(W + '/assets/stage', exist_ok=True)
 for n in '1234':
