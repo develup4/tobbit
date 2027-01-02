@@ -3,7 +3,7 @@
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 site=$(mktemp -d)
-trap 'git -C "$root" worktree remove --force "$site/repo" 2>/dev/null || true; rm -rf "$site"' EXIT
+trap 'cd "$root"; git -C "$root" worktree remove --force "$site/repo" 2>/dev/null || true; rm -rf "$site"' EXIT
 cd "$root"
 node --test "tests/*.test.mjs" > /dev/null
 git fetch -q origin gh-pages
