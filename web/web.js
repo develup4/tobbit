@@ -1,5 +1,6 @@
 // 브라우저 쪽: 그리기, 소리, 로딩, 터치/키 입력
-import { Game, parseStage, FRAMERATE, PLAY } from './game.js';
+import { Game, parseStage, clock, FRAMERATE, PLAY, ENDING } from './game.js';
+import { MEANING, spell } from './words.js';
 
 const COMMON = ['alphabet', 'arabic', 'carrot', 'gameOver', 'hero', 'loadFailed', 'loading', 'paused', 'resume', 'select', 'stageBg',
   'stageClear', 'title', 'titleBg', 'toStages', 'tobbit', 'tobbitTalk', 'toroshi', 'toroshiTalk', 'touch', 'endingBg'];
@@ -88,6 +89,13 @@ const platform = {
     ctx.moveTo(X(p[0]), Y(p[1])); ctx.lineTo(X(p[2]), Y(p[3])); ctx.lineTo(X(p[4]), Y(p[5]));
     ctx.fill();
   },
+  text(str, x, y, size, color = '#fff', edge = '#1b1b1b') {
+    ctx.font = `800 ${Math.round(size * scale)}px -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+    ctx.lineWidth = size * scale * .22; ctx.strokeStyle = edge; ctx.fillStyle = color;
+    ctx.strokeText(str, X(x), Y(y)); ctx.fillText(str, X(x), Y(y));
+  },
+  finished: showResult,
   playBgm(name) {
     bgmWanted = true;
     bgm.src = `assets/bgm/${name}.mp3`;
@@ -108,6 +116,36 @@ const platform = {
   stageState: n => (stage.number === n ? stage.state : 'loading'),
 };
 
+// ---------------------------------------------------------------- 결과: 만난 단어 다시 보기, 기록
+
+const SAVE = 'tobbit_records', board = document.getElementById('board');
+const records = (() => { try { return JSON.parse(localStorage.getItem(SAVE)) || {}; } catch { return {}; } })();
+const make = (tag, text, parent, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; parent.append(e); return e; };
+
+function showResult({ stage: n, clear, seconds, words: met }) {
+  const before = records[n], best = clear && (before === undefined || seconds < before);
+  if (best) { records[n] = seconds; try { localStorage.setItem(SAVE, JSON.stringify(records)); } catch { /* 저장 못 해도 게임은 된다 */ } }
+  board.replaceChildren();
+  board.className = clear ? '' : 'low'; // 게임 오버 뒤에는 원작의 만든 사람들 화면이 보이게 버튼만 아래에 둔다
+  const box = make('div', '', board);
+  const acts = make('div', '', box, 'acts'), act = (text, f) => make('button', text, acts).addEventListener('click', () => { board.hidden = true; f(); });
+  if (!clear) act('다시 하기', () => game.open(n));
+  else if (n < 4) act('다음 스테이지', () => game.open(n + 1));
+  act('스테이지 고르기', () => { if (game.scene === ENDING) game.confirm(); });
+  board.hidden = false;
+  acts.firstChild.focus();
+  if (!clear) return;
+  make('h2', `클리어! ${clock(seconds)}`, box);
+  make('p', (before === undefined ? '' : best ? `신기록이에요. 이전 기록은 ${clock(before)}이에요. ` : `최고 기록은 ${clock(before)}이에요. `) + '이번에 만난 단어를 누르면 다시 들려줘요.', box);
+  const list = make('div', '', box, 'words');
+  for (const w of met) {
+    const b = make('button', '', list);
+    make('b', spell(w), b); make('span', MEANING[w] || '', b);
+    b.addEventListener('click', () => { wakeAudio(); platform.playWord(w); });
+  }
+  box.append(acts);
+}
+
 // ---------------------------------------------------------------- 화면 크기
 // 폰을 세로로 들고 있으면(회전 잠금 포함) 화면을 90도 돌려 그린다.
 
@@ -124,6 +162,7 @@ function layout() {
   canvas.style.width = w + 'px';
   canvas.style.height = h + 'px';
   canvas.style.transform = rotated ? `translateX(${vw}px) rotate(90deg)` : 'none';
+  for (const k of ['width', 'height', 'transform']) board.style[k] = canvas.style[k];
   if (!game) return;
   scale = Math.min(canvas.height / 768, canvas.width / 1024);
   game.viewWidth = Math.min(canvas.width / scale, 2048);
@@ -149,11 +188,13 @@ function logical(e) {
 
 canvas.addEventListener('pointerdown', e => {
   if (!game) return;
+  if (e.pointerType !== 'mouse') game.showPad = true;
   if (pointers.size === 0) menuTouch = game.scene !== PLAY || game.paused;
   const at = logical(e);
   pointers.set(e.pointerId, at);
   try { canvas.setPointerCapture(e.pointerId); } catch { /* 이미 끝난 터치 */ }
   game.tap(...at);
+  if (board.className === 'low' && game.scene !== ENDING) board.hidden = true;
 });
 canvas.addEventListener('pointermove', e => { if (pointers.has(e.pointerId)) pointers.set(e.pointerId, logical(e)); });
 for (const type of ['pointerup', 'pointercancel']) canvas.addEventListener(type, e => { pointers.delete(e.pointerId); wakeAudio(); });
@@ -164,10 +205,10 @@ for (const type of ['contextmenu', 'gesturestart', 'dblclick']) document.addEven
 
 const KEYS = { ArrowLeft: 'left', ArrowRight: 'right', Space: 'jump' };
 addEventListener('keydown', e => {
-  if (!game) return;
+  if (!game || !board.hidden) return; // 결과 화면에서는 버튼이 키보드를 받는다
   const k = KEYS[e.code];
   if (k || e.code.startsWith('Arrow') || e.code === 'Enter') e.preventDefault();
-  if (k) keys[k] = true;
+  if (k) { keys[k] = true; game.showPad = false; }
   if (e.repeat) return;
   if (e.code === 'ArrowLeft') game.moveCursor(-1, 0);
   else if (e.code === 'ArrowRight') game.moveCursor(1, 0);
@@ -241,6 +282,8 @@ startButton.addEventListener('click', () => {
   gate.remove();
   game = new Game(platform, n => Math.floor(Math.random() * n));
   if (new URLSearchParams(location.search).has('debug')) window.tobbit = game;
+  game.showPad = coarse;
+  game.records = records;
   layout();
   last = performance.now();
   requestAnimationFrame(frame);
