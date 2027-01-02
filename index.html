@@ -27,12 +27,28 @@
   #start { font: inherit; font-size: 22px; font-weight: 800; color: #1b1b1b; background: #ffd54a; border: 3px solid #1b1b1b; border-radius: 18px; padding: 14px 40px; cursor: pointer; }
   #start:disabled { opacity: .45; cursor: default; }
   #start:focus-visible { outline: 4px solid #23b0ff; outline-offset: 3px; }
+  #board { position: absolute; left: 0; top: 0; transform-origin: 0 0; display: flex; background: rgba(255,255,255,.94); overflow: auto; touch-action: auto; color: #1b1b1b; word-break: keep-all; }
+  #board[hidden] { display: none; }
+  #board > div { margin: auto; max-width: 760px; padding: 14px 24px; text-align: center; }
+  #board h2 { margin: 0 0 4px; font-size: 26px; }
+  #board p { margin: 0 0 10px; color: #444; }
+  #board button { font: inherit; color: inherit; cursor: pointer; }
+  #board button:focus-visible { outline: 4px solid #23b0ff; outline-offset: 2px; }
+  #board.low { background: none; pointer-events: none; }
+  #board.low > div { margin-bottom: 0; pointer-events: auto; }
+  .words { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .words button { display: flex; gap: 8px; align-items: baseline; min-height: 44px; padding: 8px 14px; border: 2px solid #1b1b1b; border-radius: 12px; background: #fff; }
+  .words button:active { background: #e3f6ff; }
+  .acts { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 14px; }
+  .acts button { font-size: 19px; font-weight: 800; background: #ffd54a; border: 3px solid #1b1b1b; border-radius: 16px; padding: 10px 28px; }
+  .acts button + button { background: #fff; }
   #message { margin: 0; color: #444; font-size: 15px; }
 </style>
 </head>
 <body>
 <canvas id="screen" aria-label="토빗의 뜻밖의 여정 게임 화면"></canvas>
 <div id="insets"></div>
+<section id="board" hidden aria-label="결과와 단어"></section>
 <main id="gate">
   <img src="assets/ui/title.webp" width="600" height="341" alt="토빗의 뜻밖의 여정">
   <button id="start" disabled>시작하기</button>

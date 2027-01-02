@@ -1,4 +1,6 @@
 // 토빗의 뜻밖의 여정 - 게임 로직. android/ 의 자바 코드(원본은 C++)와 규칙이 같다.
+import { MEANING, spell } from './words.js';
+
 export const FRAMERATE = 30;
 const PIE = 3.14, FRAME_WIDTH = 113, FRAME_HEIGHT = 190, WIN_WIDTH = 1024, WIN_HEIGHT = 768;
 const TILE = 64, NUM_FLOOR = 3, LAND_HEIGHT = 640, FLOOR_HEIGHT = 160, SIGHT = 341;
@@ -228,9 +230,10 @@ class Monster extends Actor {
 
   drawWord(p, camera, vw, t) {
     if (this.action !== RIGHT_DIE && this.action !== LEFT_DIE) return;
-    const step = ALPHABET - 20, left = this.lerpX(t) - step * this.word.length / 2 - camera + vw / 2;
-    for (let i = 0; i < this.word.length; i++)
-      p.draw('alphabet', (this.word.charCodeAt(i) - 65) * ALPHABET, 0, ALPHABET, ALPHABET, left + i * step, this.y - 50, ALPHABET, ALPHABET);
+    const word = spell(this.word), step = ALPHABET - 20, mid = this.lerpX(t) - camera + vw / 2, left = mid - step * word.length / 2;
+    for (let i = 0; i < word.length; i++)
+      p.draw('alphabet', (word.charCodeAt(i) - 65) * ALPHABET, 0, ALPHABET, ALPHABET, left + i * step, this.y - 50, ALPHABET, ALPHABET);
+    p.text(MEANING[this.word] || '', mid, this.y + 62, 44); // 소리를 꺼 둔 폰에서도 뜻을 알 수 있게
   }
 }
 
@@ -293,6 +296,7 @@ class GameMap {
   }
 }
 
+export const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const inside = (x, y, l, t, w, h) => x >= l && x < l + w && y >= t && y < t + h;
 
 export class Game {
@@ -304,6 +308,8 @@ export class Game {
     this.hero = new Hero(this.map);
     this.viewWidth = WIN_WIDTH;
     this.insetL = this.insetR = 0; // 노치 여백 (논리 좌표)
+    this.showPad = true;  // 키보드로 할 때는 화면의 이동, 점프 버튼을 숨긴다
+    this.records = {};    // 스테이지 번호 -> 가장 빨리 깬 시간(초)
     this.heldLeft = this.heldRight = this.heldJump = this.jumpLatch = false;
     this.titleFrame = this.titleTicks = this.tobbitState = this.toroshiState = 0;
     this.titleBlink = false;
@@ -337,6 +343,14 @@ export class Game {
     } else if (this.scene === PLAY && !this.paused) this.tickPlay();
   }
 
+  /** 스테이지를 바로 연다 (결과 화면의 다시 하기, 다음 스테이지) */
+  open(stage) {
+    if (this.scene !== STAGE_SELECT) this.changeScene(STAGE_SELECT);
+    if (this.loadDelay >= 0) return;
+    this.selected = stage - 1;
+    this.confirm();
+  }
+
   /** 원본의 Sleep() 연출 시간을 틱으로 환산 (음악과 박자가 맞는다). */
   tickTitle() {
     if (--this.titleTicks > 0) return;
@@ -352,7 +366,7 @@ export class Game {
   }
 
   tickPlay() {
-    const { map, hero } = this, clear = map.clear, control = hero.enable;
+    const { map, hero, p } = this, clear = map.clear, control = hero.enable;
     hero.left = this.heldLeft && control;
     hero.right = this.heldRight && control;
     hero.jump = (this.heldJump || this.jumpLatch) && control;
@@ -366,7 +380,12 @@ export class Game {
     }
     if (map.clear || !hero.enable) {
       this.endIndex += 10;
-      if (this.endIndex > END_W + 600) this.changeScene(map.clear ? STAGE_SELECT : ENDING);
+      if (this.endIndex > END_W + 600) {
+        const met = map.monsters.filter(m => !m.enable).map(m => m.word);
+        const result = { stage: map.stage, clear: map.clear, seconds: LIMIT_TIME - this.limitTime, words: [...new Set(met)] };
+        this.changeScene(map.clear ? STAGE_SELECT : ENDING);
+        p.finished(result);
+      }
     }
   }
 
@@ -426,6 +445,8 @@ export class Game {
     if (this.scene === TITLE) this.renderTitle();
     else if (this.scene === STAGE_SELECT) {
       this.menuBackground('stageBg');
+      for (let i = 0; i < 4; i++) if (this.records[i + 1] !== undefined)
+        p.text(`★ ${clock(this.records[i + 1])}`, this.menuX + 307 + i % 2 * 400, 294 + (i >> 1) * 200 + 176, 28, '#e08a00', '#fff');
       this.whole('select', this.menuX + 130 + this.selected % 2 * 400, 294 + (this.selected >> 1) * 200);
       if (this.failed) this.whole('loadFailed', (vw - p.width('loadFailed')) / 2, 243);
       if (this.loadDelay >= 0) {
@@ -450,8 +471,10 @@ export class Game {
 
   renderTitle() {
     const { p, menuX: m, titleFrame: f } = this;
-    if (f <= 1) return p.rect('#fff', 0, 0, this.viewWidth, WIN_HEIGHT);
+    const skip = () => p.text('화면을 누르면 바로 시작해요', this.viewWidth / 2, 690, 28, '#666', '#fff');
+    if (f <= 1) { p.rect('#fff', 0, 0, this.viewWidth, WIN_HEIGHT); return skip(); }
     this.menuBackground('titleBg');
+    if (f < 21) skip();
     if (f >= 21) {
       this.whole('title', m + 206, 170);
       if (this.titleBlink) this.whole('touch', (this.viewWidth - p.width('touch')) / 2, 560);
@@ -483,14 +506,21 @@ export class Game {
     const w = Math.min(this.endIndex, END_W);
     if (w > 0) p.draw(map.clear ? 'stageClear' : 'gameOver', 0, 0, w, END_H, c - END_W / 2, 200, w, END_H);
 
+    if (this.timeTicks + (LIMIT_TIME - this.limitTime) * FRAMERATE < 9 * FRAMERATE && !Object.keys(this.records).length && this.endIndex === 0) {
+      p.text('글자 옆으로 뛰어올라 위에서 밟으면 단어가 나와요', c, 190, 34);
+      p.text('통나무에는 바로 아래에서 제자리로 점프해요', c, 236, 30);
+    }
+
     if (!this.paused) {
       const glyph = 'rgba(51,51,51,.8)', L = insetL, J = vw - insetR - 160, P = vw - insetR - 70;
-      this.button(L + 130, 650, 80, this.heldLeft && !this.heldRight);
-      p.triangle(glyph, L + 90, 650, L + 150, 612, L + 150, 688);
-      this.button(L + 330, 650, 80, this.heldRight);
-      p.triangle(glyph, L + 370, 650, L + 310, 612, L + 310, 688);
-      this.button(J, 630, 100, this.heldJump);
-      p.triangle(glyph, J, 580, J - 47, 660, J + 47, 660);
+      if (this.showPad) {
+        this.button(L + 130, 650, 80, this.heldLeft && !this.heldRight);
+        p.triangle(glyph, L + 90, 650, L + 150, 612, L + 150, 688);
+        this.button(L + 330, 650, 80, this.heldRight);
+        p.triangle(glyph, L + 370, 650, L + 310, 612, L + 310, 688);
+        this.button(J, 630, 100, this.heldJump);
+        p.triangle(glyph, J, 580, J - 47, 660, J + 47, 660);
+      }
       this.button(P, 60, 42, false);
       p.rect(glyph, P - 14, 42, 9, 36);
       p.rect(glyph, P + 5, 42, 9, 36);
